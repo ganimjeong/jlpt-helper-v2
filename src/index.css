@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='washi'] {
+  --bg-base: #f6f3eb;
+  --bg-surface: #fffdf8;
+  --bg-muted: #ede8dc;
+  --border-subtle: rgba(24, 24, 30, 0.1);
+  --border-strong: rgba(24, 24, 30, 0.22);
+  --text-primary: #18181e;
+  --text-secondary: #4c4f5c;
+  --text-muted: #7e8291;
+  --accent-crimson: #c93b32;
+  --accent-indigo: #243b6b;
+  --accent-jade: #167956;
+  --accent-amber: #b86e00;
+}
+
+[data-theme='sumi'] {
+  --bg-base: #0d0f14;
+  --bg-surface: #151821;
+  --bg-muted: #1d2230;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --text-primary: #f3f1ea;
+  --text-secondary: #a7aec0;
+  --text-muted: #6e768a;
+  --accent-crimson: #f05a50;
+  --accent-indigo: #6b93ff;
+  --accent-jade: #34d399;
+  --accent-amber: #fbbf24;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Pretendard', 'Noto Sans JP', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    overscroll-behavior: none;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+}
+
+.washi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 10px 34px -18px rgba(15, 18, 28, 0.16);
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Hide scrollbars cleanly for horizontal pill strips on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+ruby {
+  ruby-position: over;
+  ruby-align: center;
+}
+
+rt {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 0.56em;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+@layer components {
+  .kbd-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.45rem;
+    padding: 0.08rem 0.35rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem;
+    font-weight: 600;
+    border-radius: 0.4rem;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-muted);
+    color: var(--text-secondary);
+  }
+}
