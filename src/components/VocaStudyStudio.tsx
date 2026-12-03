@@ -58,8 +58,13 @@ export const VocaStudyStudio: React.FC<Props> = ({
   // Recall session state
   const [queue, setQueue] = useState<VocaItem[]>([]);
   const [revealed, setRevealed] = useState(false);
-  const [showHint, setShowHint] = useState(false);
+  const [hintStep, setHintStep] = useState<0 | 1 | 2>(0);
   const [sessionDoneCount, setSessionDoneCount] = useState(0);
+
+  const cycleHint = () => {
+    vibrateLight(8);
+    setHintStep((s) => (s === 0 ? 1 : s === 1 ? 2 : 0));
+  };
 
   // Speed Quiz state
   const [quizType, setQuizType] = useState<QuizType>('reading');
@@ -140,7 +145,7 @@ export const VocaStudyStudio: React.FC<Props> = ({
     });
     setQueue(sorted.slice(0, batchSize));
     setRevealed(false);
-    setShowHint(false);
+    setHintStep(0);
     setSessionDoneCount(0);
   };
 
@@ -168,7 +173,7 @@ export const VocaStudyStudio: React.FC<Props> = ({
       return rest;
     });
     setRevealed(false);
-    setShowHint(false);
+    setHintStep(0);
   };
 
   // Mobile Touch Swipe Hook for Recall Card
@@ -281,8 +286,8 @@ export const VocaStudyStudio: React.FC<Props> = ({
           speakJapanese(currentCard.word, speechRate);
         } else if (e.key.toLowerCase() === 'e') {
           speakJapanese(currentCard.exampleJpPlain, speechRate);
-        } else if (e.key.toLowerCase() === 'h') {
-          setShowHint(true);
+        } else if (e.key.toLowerCase() === 'h' && !revealed) {
+          cycleHint();
         } else if (revealed) {
           if (e.key === '1') handleRecallRate('again');
           if (e.key === '2') handleRecallRate('hard');
@@ -587,7 +592,7 @@ export const VocaStudyStudio: React.FC<Props> = ({
               <div
                 {...bindSwipe}
                 style={cardStyle}
-                className="washi-card relative flex min-h-0 flex-1 select-none flex-col justify-between overflow-hidden rounded-3xl p-5 touch-none md:min-h-[430px] md:flex-none md:p-8 md:touch-auto"
+                className="washi-card relative flex min-h-0 flex-1 select-none flex-col justify-between overflow-hidden rounded-3xl p-5 touch-none md:min-h-[430px] md:flex-none md:cursor-pointer md:p-8 md:touch-auto"
               >
                 {/* Live Mobile Swipe Stamp Overlay */}
                 {activeIntent && (
@@ -659,12 +664,48 @@ export const VocaStudyStudio: React.FC<Props> = ({
                       <p className="text-xs text-[var(--text-muted)]">
                         <span className="md:hidden">카드를 탭하면 정답과 발음이 나옵니다 (↓ 발음)</span>
                         <span className="hidden md:inline">
-                          읽기와 뜻을 떠올린 뒤 클릭하거나 <span className="kbd-cap">Space</span> 를 누르세요
+                          읽기와 뜻을 떠올린 뒤 클릭하거나 <span className="kbd-cap">Space</span> · 힌트{' '}
+                          <span className="kbd-cap">H</span>
                         </span>
                       </p>
-                      {currentCard.mnemonic && showHint && (
-                        <div className="mx-auto max-w-md rounded-2xl border border-[var(--accent-amber)]/35 bg-[var(--accent-amber)]/10 px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]">
-                          💡 {currentCard.mnemonic}
+
+                      {hintStep >= 1 && (
+                        <div className="mx-auto max-w-md space-y-1.5 text-left">
+                          <div className="rounded-2xl border border-[var(--accent-amber)]/35 bg-[var(--accent-amber)]/10 px-3.5 py-2 text-xs leading-relaxed text-[var(--text-primary)]">
+                            <span className="font-bold text-[var(--accent-amber)]">💡 연상 힌트: </span>
+                            {currentCard.mnemonic ||
+                              (currentCard.hasSeparateKana
+                                ? `읽기 첫 글자 "${currentCard.reading.slice(0, 1)}···"`
+                                : currentCard.exampleJp)}
+                          </div>
+
+                          {hintStep >= 2 && (
+                            <div className="rounded-2xl border border-[var(--accent-indigo)]/25 bg-[var(--bg-muted)]/75 px-3.5 py-2 text-xs leading-relaxed text-[var(--text-primary)]">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] font-bold text-[var(--accent-indigo)]">
+                                <span>📝 추가 힌트</span>
+                                {currentCard.hasSeparateKana && (
+                                  <span className="rounded bg-[var(--accent-indigo)]/15 px-1.5 py-0.5 font-jp text-[11px]">
+                                    읽기 첫 글자: {currentCard.reading.slice(0, 1)}··· ({currentCard.reading.length}자)
+                                  </span>
+                                )}
+                                {currentCard.synonymJa && (
+                                  <span className="rounded bg-[var(--accent-crimson)]/12 px-1.5 py-0.5 font-jp text-[11px] text-[var(--accent-crimson)]">
+                                    유의어 ≒ {currentCard.synonymJa.slice(0, 1)}···
+                                  </span>
+                                )}
+                              </div>
+                              {!contextFirst && (
+                                <p className="mt-1 font-jp text-xs text-[var(--text-secondary)]">
+                                  {currentCard.exampleJp}
+                                </p>
+                              )}
+                              {currentCard.pairHint && (
+                                <p className="mt-1 text-[11px] font-semibold text-[var(--accent-crimson)]">
+                                  ⚡ 비교 주의: {currentCard.pairHint}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -708,11 +749,11 @@ export const VocaStudyStudio: React.FC<Props> = ({
 
                       {currentCard.mnemonic && (
                         <div className="rounded-2xl border border-[var(--accent-amber)]/30 bg-[var(--accent-amber)]/[0.08] px-3.5 py-2.5 text-xs leading-relaxed">
-                          <span className="font-bold text-[var(--accent-amber)]">💡 연상: </span>
+                          <span className="font-bold text-[var(--accent-amber)]">💡 한자 음훈 · 연상 팁: </span>
                           <span className="text-[var(--text-primary)]">{currentCard.mnemonic}</span>
                           {currentCard.pairHint && (
-                            <div className="mt-1 font-semibold text-[var(--accent-crimson)]">
-                              ⚡ {currentCard.pairHint}
+                            <div className="mt-1.5 rounded-xl bg-[var(--bg-surface)]/80 px-2.5 py-1 font-semibold text-[var(--accent-crimson)]">
+                              ⚡ 비교 주의: {currentCard.pairHint}
                             </div>
                           )}
                         </div>
@@ -760,16 +801,19 @@ export const VocaStudyStudio: React.FC<Props> = ({
               <div className="mt-2.5 shrink-0 safe-bottom md:mt-4 md:pb-0">
                 {!revealed ? (
                   <div className="flex gap-2">
-                    {currentCard.mnemonic && (
-                      <button
-                        type="button"
-                        onClick={() => setShowHint((v) => !v)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3.5 text-xs font-bold text-[var(--accent-amber)]"
-                      >
-                        <Lightbulb className="h-4 w-4" />
-                        힌트
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={cycleHint}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl border px-4 py-3.5 text-xs font-bold transition active:scale-[0.98] ${
+                        hintStep > 0
+                          ? 'border-[var(--accent-amber)] bg-[var(--accent-amber)]/15 text-[var(--accent-amber)]'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent-amber)]'
+                      }`}
+                    >
+                      <Lightbulb className="h-4 w-4" />
+                      <span>{hintStep === 0 ? '힌트' : hintStep === 1 ? '힌트+' : '닫기'}</span>
+                      <span className="kbd-cap hidden md:inline-flex">H</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -952,19 +996,32 @@ export const VocaStudyStudio: React.FC<Props> = ({
               })}
             </div>
 
-            {/* Compact Answer Feedback Bar */}
+            {/* Compact Answer Feedback Bar with Mnemonic & Pair Hint */}
             {quizPicked && (
-              <div className="shrink-0 rounded-2xl bg-[var(--bg-muted)]/70 px-3.5 py-2.5 text-[11px] leading-snug">
-                <span className="font-bold text-[var(--text-primary)]">
-                  {currentQuizData.target.word}
-                  {currentQuizData.target.hasSeparateKana && `(${currentQuizData.target.reading})`}
-                  {' · '}
-                  {currentQuizData.target.meaning}
-                </span>
-                {currentQuizData.target.synonymJa && (
-                  <span className="ml-1.5 font-bold text-[var(--accent-crimson)]">
-                    ≒ {currentQuizData.target.synonymJa}
+              <div className="shrink-0 space-y-1 rounded-2xl bg-[var(--bg-muted)]/70 px-3.5 py-2.5 text-[11px] leading-snug">
+                <div>
+                  <span className="font-bold text-[var(--text-primary)]">
+                    {currentQuizData.target.word}
+                    {currentQuizData.target.hasSeparateKana && `(${currentQuizData.target.reading})`}
+                    {' · '}
+                    {currentQuizData.target.meaning}
                   </span>
+                  {currentQuizData.target.synonymJa && (
+                    <span className="ml-1.5 font-bold text-[var(--accent-crimson)]">
+                      ≒ {currentQuizData.target.synonymJa}
+                    </span>
+                  )}
+                </div>
+                {currentQuizData.target.mnemonic && (
+                  <div className="text-[var(--text-secondary)]">
+                    <span className="font-bold text-[var(--accent-amber)]">💡 </span>
+                    {currentQuizData.target.mnemonic}
+                  </div>
+                )}
+                {currentQuizData.target.pairHint && (
+                  <div className="font-semibold text-[var(--accent-crimson)]">
+                    ⚡ {currentQuizData.target.pairHint}
+                  </div>
                 )}
               </div>
             )}
@@ -1103,6 +1160,17 @@ export const VocaStudyStudio: React.FC<Props> = ({
                           {item.meaning}
                           {item.synonymJa && ` ≒ ${item.synonymJa}`}
                         </div>
+                        {isPeeked && item.mnemonic && (
+                          <div className="mt-1.5 rounded-xl bg-[var(--accent-amber)]/[0.09] px-2.5 py-1.5 text-[11px] leading-snug text-[var(--text-primary)]">
+                            <span className="font-bold text-[var(--accent-amber)]">💡 </span>
+                            {item.mnemonic}
+                            {item.pairHint && (
+                              <div className="mt-0.5 font-semibold text-[var(--accent-crimson)]">
+                                ⚡ {item.pairHint}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 

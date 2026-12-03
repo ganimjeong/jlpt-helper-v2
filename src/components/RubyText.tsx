@@ -28,7 +28,7 @@ export const RubyText: React.FC<Props> = ({ text, showFurigana, className = '' }
   const segments = text.split(/(\*\*[^*]+\*\*)/g);
 
   return (
-    <span className={`font-jp leading-[2.15] ${className}`}>
+    <span className={`font-jp ${showFurigana ? 'leading-[2.1]' : 'leading-relaxed'} ${className}`}>
       {segments.map((seg, idx) => {
         if (seg.startsWith('**') && seg.endsWith('**')) {
           const inner = seg.slice(2, -2);

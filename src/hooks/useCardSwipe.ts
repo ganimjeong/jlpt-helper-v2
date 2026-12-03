@@ -30,6 +30,7 @@ export function useCardSwipe({
   onTap,
 }: UseCardSwipeOptions) {
   const startRef = useRef<{ x: number; y: number; time: number; moved: boolean } | null>(null);
+  const lastTouchEndRef = useRef<number>(0);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
 
@@ -85,6 +86,7 @@ export function useCardSwipe({
   };
 
   const onTouchEnd = () => {
+    lastTouchEndRef.current = Date.now();
     const start = startRef.current;
     startRef.current = null;
     setDragging(false);
@@ -127,6 +129,13 @@ export function useCardSwipe({
     }
   };
 
+  const onClick = (e: React.MouseEvent) => {
+    if (Date.now() - lastTouchEndRef.current < 500) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, a')) return;
+    onTap?.();
+  };
+
   const cardStyle: React.CSSProperties = {
     transform: `translate3d(${offset.x}px, ${offset.y}px, 0) rotate(${offset.x * 0.045}deg)`,
     transition: dragging ? 'none' : 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)',
@@ -134,6 +143,7 @@ export function useCardSwipe({
 
   return {
     bindSwipe: {
+      onClick,
       onTouchStart,
       onTouchMove,
       onTouchEnd,
